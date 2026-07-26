@@ -30,14 +30,24 @@ jobs:
       - name: Type-check TypeScript
         run: npx tsc --noEmit
 
+      - name: Create .dev.vars for Wrangler
+        run: echo "GATE_API_KEY=test-gate-api-key-12345" > .dev.vars
+
       - name: Start Wrangler dev server
         run: npx wrangler dev --port 8787 &
 
       - name: Wait for worker to be ready
         run: |
           echo "⏳ Waiting for GATE worker to start..."
-          sleep 5
-          echo "✅ Worker should be ready on http://localhost:8787"
+          for i in {1..30}; do
+            if curl -s -X OPTIONS http://localhost:8787 > /dev/null 2>&1; then
+              echo "✅ GATE worker is ready on http://localhost:8787"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "❌ Timed out waiting for worker"
+          exit 1
 
       - name: Run integration tests
         run: npm run test
