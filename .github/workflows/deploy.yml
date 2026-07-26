@@ -1,0 +1,44 @@
+name: Deploy to Cloudflare Workers
+
+on:
+  workflow_dispatch:
+  release:
+    types:
+      - created
+
+jobs:
+  deploy:
+    name: Deploy to Cloudflare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check TypeScript
+        run: npx tsc --noEmit
+
+      - name: Deploy to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          secrets: |
+            GATE_API_KEY
+        env:
+          GATE_API_KEY: ${{ secrets.GATE_API_KEY }}
+
+      - name: Deployment success notification
+        run: |
+          echo "✅ Deployment to Cloudflare Workers completed successfully!"
+          echo "🚀 GATE is now live on your Cloudflare account"

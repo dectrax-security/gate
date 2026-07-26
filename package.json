@@ -1,0 +1,34 @@
+{
+  "name": "gate",
+  "version": "1.1.0",
+  "description": "GATE — Zero-Trust Security Gateway for Smart Buildings & PropTech APIs",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "build": "wrangler build",
+    "type-check": "tsc --noEmit",
+    "test": "tsx test/integration.test.ts"
+  },
+  "keywords": [
+    "cloudflare",
+    "worker",
+    "reverse-proxy",
+    "zero-trust",
+    "security",
+    "bms",
+    "proptech",
+    "dynamic-config",
+    "honeypot",
+    "deception",
+    "parameter-validation"
+  ],
+  "author": "DentiSystems",
+  "license": "MIT",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240620.0",
+    "wrangler": "^3.59.0",
+    "typescript": "^5.3.0",
+    "tsx": "^4.7.0"
+  }
+}

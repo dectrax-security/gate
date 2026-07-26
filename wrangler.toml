@@ -1,0 +1,17 @@
+name = "gate"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[env.production]
+route = "*/*"
+zone_id = "" # Set your Cloudflare zone_id for production
+
+[env.development]
+route = "http://localhost:*/*"
+
+# Environment variables
+[env.production.vars]
+# GATE_API_KEY should be set via wrangler secret put GATE_API_KEY "Bearer your-secret-key"
+
+[env.development.vars]
+# For development testing
