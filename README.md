@@ -1,6 +1,8 @@
-# GATE — Zero-Trust API Security Gateway for Cloudflare Workers
-
 <div align="center">
+
+<img src="assets/GATE.png" alt="GATE Logo" width="220" />
+
+# GATE — Zero-Trust API Security Gateway
 
 **Lightweight, zero-trust reverse proxy worker for APIs. Deploy anywhere on Cloudflare. 100% Standalone & Open Source.**
 
