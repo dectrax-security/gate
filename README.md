@@ -50,9 +50,10 @@ Client Application ──POST──▶ GATE (Cloudflare Edge Worker) ──▶ U
                              ├─▶ 1. CORS Preflight (OPTIONS -> 200 OK)
                              ├─▶ 2. Method Gate (Only POST allowed -> 405)
                              ├─▶ 3. Bearer Token Auth (Matches GATE_API_KEY -> 401)
-                             ├─▶ 4. Schema Whitelist & Bounds Validation (Default-Deny -> 403)
-                             ├─▶ 5. Threat Pattern Filter (SQLi, XSS, Command Injection -> 403)
-                             └─▶ 6. Forward Payload to Target URL (200 / 502)
+                             ├─▶ 4. DentiGrid Threat Intelligence Enforcement (Local Cache / IP Block -> 403)
+                             ├─▶ 5. Schema Whitelist & Bounds Validation (Default-Deny -> 403)
+                             ├─▶ 6. Threat Pattern Filter (SQLi, XSS, Command Injection -> 403)
+                             └─▶ 7. Forward Payload to Target URL (200 / 502)
 ```
 
 ### Security Pipeline Details

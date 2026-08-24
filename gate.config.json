@@ -7,6 +7,15 @@
     "requests_per_minute": 100,
     "per_ip": true
   },
+  "dentigrid_intel": {
+    "enabled": true,
+    "feed_url": "https://grid.denti.systems/api/export/intelligence",
+    "refresh_interval_seconds": 300,
+    "enforcement_mode": "enforce",
+    "min_threat_score": 70,
+    "allowlist": ["127.0.0.1", "::1"],
+    "blocklist": []
+  },
   "commands": {
     "get_property_details": {
       "description": "Retrieve property metadata and details",

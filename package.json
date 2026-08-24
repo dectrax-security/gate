@@ -8,7 +8,11 @@
     "deploy": "wrangler deploy",
     "build": "wrangler build",
     "type-check": "tsc --noEmit",
-    "test": "tsx test/integration.test.ts"
+    "test:unit": "tsx test/unit.test.ts",
+    "test:intel": "tsx test/intel.test.ts",
+    "test:m2m": "tsx test/m2m_contract.test.ts",
+    "test:e2e": "tsx test/e2e_real_pipeline.test.ts",
+    "test": "tsx test/unit.test.ts && tsx test/intel.test.ts && tsx test/m2m_contract.test.ts && tsx test/e2e_real_pipeline.test.ts && tsx test/integration.test.ts"
   },
   "keywords": [
     "cloudflare",
