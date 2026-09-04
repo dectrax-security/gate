@@ -2,9 +2,10 @@ name = "gate"
 main = "src/index.ts"
 compatibility_date = "2026-01-01"
 
-[env.production]
-route = "*/*"
-zone_id = "" # Set your Cloudflare zone_id for production
+routes = [
+  { pattern = "gate.denti.systems", custom_domain = true },
+  { pattern = "gate.dectrax.com", custom_domain = true }
+]
 
 [env.development]
 route = "http://localhost:*/*"

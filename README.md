@@ -2,7 +2,7 @@
 
 <img src="assets/GATE.png" alt="GATE Logo" width="220" />
 
-# GATE — Zero-Trust API Security Gateway
+# GATE by Dectrax — Zero-Trust API Security Gateway
 
 **Lightweight, zero-trust reverse proxy worker for APIs. Deploy anywhere on Cloudflare. 100% Standalone & Open Source.**
 
@@ -525,6 +525,6 @@ Distributed under the **MIT License**. See [LICENSE](./LICENSE) for details.
 
 <div align="center">
 
-Maintained by **[DentiSystems](https://denti.systems)** — Smart Building & PropTech Infrastructure Security.
+Maintained by **[Dectrax](https://www.dectrax.com)** — Smart Building & PropTech Infrastructure Security.
 
 </div>

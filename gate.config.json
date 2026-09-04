@@ -9,7 +9,7 @@
   },
   "dentigrid_intel": {
     "enabled": true,
-    "feed_url": "https://grid.denti.systems/api/export/intelligence",
+    "feed_url": "https://dentigrid.dectrax.com/api/export/intelligence",
     "refresh_interval_seconds": 300,
     "enforcement_mode": "enforce",
     "min_threat_score": 70,

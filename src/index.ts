@@ -391,7 +391,7 @@ export async function syncDentiGridIntelligence(
   const feedUrl =
     env?.DENTIGRID_API_URL ||
     intelConfig?.feed_url ||
-    "https://grid.denti.systems/api/export/intelligence";
+    "https://dentigrid.dectrax.com/api/export/intelligence";
   const apiToken = env?.DENTIGRID_FEED_TOKEN || intelConfig?.api_key || "";
 
   // Phase 9 Security Check: SSRF protection on dynamic feed URL
@@ -749,7 +749,7 @@ async function loadGateConfig(env?: Env & { GATE_KV?: any }): Promise<GateConfig
     },
     dentigrid_intel: {
       enabled: true,
-      feed_url: "https://grid.denti.systems/api/v1/export/json?type=intel",
+      feed_url: "https://dentigrid.dectrax.com/api/v1/export/json?type=intel",
       refresh_interval_seconds: 300,
       enforcement_mode: "enforce",
       min_threat_score: 70,
@@ -1255,7 +1255,7 @@ async function sendSecurityAlert(
   if (config.webhook_alert_url) targetEndpoints.push(config.webhook_alert_url);
   
   // DentiGrid Ingest endpoint default
-  const dentiGridIngest = env?.DENTIGRID_INGEST_URL || "https://grid.denti.systems/api/v1/ingest";
+  const dentiGridIngest = env?.DENTIGRID_INGEST_URL || "https://dentigrid.dectrax.com/api/v1/ingest";
   targetEndpoints.push(dentiGridIngest);
 
   // Reliable telemetry dispatch bound to execution context

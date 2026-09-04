@@ -27,7 +27,7 @@
     "deception",
     "parameter-validation"
   ],
-  "author": "DentiSystems",
+  "author": "Dectrax",
   "license": "MIT",
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20240620.0",
