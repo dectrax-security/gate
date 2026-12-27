@@ -1,0 +1,171 @@
+{
+  "version": "2.0.0",
+  "security_mode": "HONEYPOT_DECEIVE",
+  "proxy_mode": "command",
+  "max_body_bytes": 65536,
+  "allow_http_upstreams": false,
+  "trust_forwarded_for": false,
+  "allowed_upstreams": ["bms.example.com"],
+  "cors_origins": ["https://bms.example.com"],
+  "rate_limit": {
+    "enabled": true,
+    "requests_per_minute": 100,
+    "per_ip": true,
+    "max_tracked_ips": 10000
+  },
+  "dentigrid_intel": {
+    "enabled": true,
+    "enforcement_mode": "enforce",
+    "min_threat_score": 70,
+    "allowlist": ["127.0.0.1", "::1"],
+    "blocklist": []
+  },
+  "commands": {
+    "get_property_details": {
+      "description": "Retrieve property metadata and details",
+      "parameters": {
+        "property_id": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        }
+      }
+    },
+    "update_hvac_setpoint": {
+      "description": "Update HVAC temperature setpoint",
+      "parameters": {
+        "device_id": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "temperature_celsius": {
+          "type": "number",
+          "required": true,
+          "min": -50,
+          "max": 50
+        }
+      }
+    },
+    "generate_report": {
+      "description": "Generate energy or occupancy reports",
+      "parameters": {
+        "report_type": {
+          "type": "string",
+          "required": true,
+          "enum": ["energy", "occupancy", "compliance"],
+          "max_length": 20
+        },
+        "date_range": {
+          "type": "string",
+          "required": true,
+          "max_length": 100,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        }
+      }
+    },
+    "get_sensor_data": {
+      "description": "Retrieve sensor readings",
+      "parameters": {
+        "sensor_id": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "time_range": {
+          "type": "string",
+          "required": false,
+          "max_length": 100,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+        }
+      }
+    },
+    "list_devices": {
+      "description": "List devices in a building or by type",
+      "parameters": {
+        "building_id": {
+          "type": "string",
+          "required": false,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "device_type": {
+          "type": "string",
+          "required": false,
+          "enum": ["hvac", "lighting", "access", "sensor"],
+          "max_length": 20
+        }
+      }
+    },
+    "update_access_control": {
+      "description": "Update access control zone permissions",
+      "parameters": {
+        "zone_id": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "access_level": {
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "max": 5
+        },
+        "user_id": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        }
+      }
+    },
+    "get_energy_metrics": {
+      "description": "Retrieve energy consumption metrics",
+      "parameters": {
+        "building_id": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "start_date": {
+          "type": "string",
+          "required": true,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end_date": {
+          "type": "string",
+          "required": true,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      }
+    },
+    "trigger_alert": {
+      "description": "Trigger a security or operational alert",
+      "parameters": {
+        "alert_type": {
+          "type": "string",
+          "required": true,
+          "enum": ["security", "maintenance", "occupancy"],
+          "max_length": 20
+        },
+        "severity": {
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "max": 5
+        },
+        "target_device": {
+          "type": "string",
+          "required": true,
+          "max_length": 50,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        }
+      }
+    }
+  }
+}

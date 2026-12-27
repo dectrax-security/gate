@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "security_mode": "STRICT_BLOCK",
+  "proxy_mode": "rest",
+  "max_body_bytes": 65536,
+  "allow_http_upstreams": false,
+  "trust_forwarded_for": false,
+  "allowed_upstreams": ["api.example.com"],
+  "cors_origins": ["https://app.example.com"],
+  "rate_limit": {
+    "enabled": true,
+    "requests_per_minute": 120,
+    "per_ip": true,
+    "max_tracked_ips": 10000
+  },
+  "dentigrid_intel": {
+    "enabled": true,
+    "feed_url": "https://api.grid.dectrax.com/v1/edl/community.txt",
+    "refresh_interval_seconds": 300,
+    "enforcement_mode": "enforce",
+    "min_threat_score": 70,
+    "allowlist": ["127.0.0.1", "::1"],
+    "blocklist": []
+  },
+  "routes": [
+    {
+      "path_prefix": "/v1/",
+      "upstream": "https://api.example.com",
+      "methods": ["GET", "POST", "PATCH"],
+      "strip_prefix": false
+    }
+  ],
+  "commands": {}
+}

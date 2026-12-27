@@ -1,18 +1,19 @@
 {
   "name": "gate",
-  "version": "1.1.0",
-  "description": "GATE — Zero-Trust Security Gateway for Smart Buildings & PropTech APIs",
+  "version": "2.0.0",
+  "description": "GATE — Zero-Trust Edge API & AI/MCP Security Gateway by DECTRAX",
   "main": "src/index.ts",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "build": "wrangler build",
+    "dry-run": "wrangler deploy --dry-run",
     "type-check": "tsc --noEmit",
     "test:unit": "tsx test/unit.test.ts",
     "test:intel": "tsx test/intel.test.ts",
     "test:m2m": "tsx test/m2m_contract.test.ts",
     "test:e2e": "tsx test/e2e_real_pipeline.test.ts",
-    "test": "tsx test/unit.test.ts && tsx test/intel.test.ts && tsx test/m2m_contract.test.ts && tsx test/e2e_real_pipeline.test.ts && tsx test/integration.test.ts"
+    "test:integration": "tsx test/integration.test.ts",
+    "test": "tsx test/unit.test.ts && tsx test/intel.test.ts && tsx test/m2m_contract.test.ts && tsx test/e2e_real_pipeline.test.ts"
   },
   "keywords": [
     "cloudflare",
@@ -20,15 +21,19 @@
     "reverse-proxy",
     "zero-trust",
     "security",
-    "bms",
-    "proptech",
-    "dynamic-config",
-    "honeypot",
+    "mcp",
+    "api-gateway",
+    "ssrf-protection",
     "deception",
-    "parameter-validation"
+    "edl",
+    "threat-intelligence"
   ],
-  "author": "Dectrax",
+  "author": "DECTRAX",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DentiSystems-HQ/gate.git"
+  },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20240620.0",
     "wrangler": "^3.59.0",

@@ -10,9 +10,9 @@ on:
 
 jobs:
   test:
-    name: Test & Lint
+    name: Type-check, Test & Dry-run Build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -28,33 +28,28 @@ jobs:
         run: npm ci
 
       - name: Type-check TypeScript
-        run: npx tsc --noEmit
+        run: npm run type-check
 
-      - name: Create .dev.vars for Wrangler
-        run: echo "GATE_API_KEY=test-gate-api-key-12345" > .dev.vars
+      - name: Run unit, intel, M2M & E2E suites
+        run: npm test
 
-      - name: Start Wrangler dev server
-        run: npx wrangler dev --port 8787 &
+      - name: Verify Cloudflare Worker bundle (dry-run)
+        run: npm run dry-run
 
-      - name: Wait for worker to be ready
+      - name: Run live worker integration suite
+        env:
+          GATE_API_KEY: "Bearer test-gate-api-key-12345"
         run: |
-          echo "⏳ Waiting for GATE worker to start..."
-          for i in {1..30}; do
-            if curl -s -X OPTIONS http://localhost:8787 > /dev/null 2>&1; then
-              echo "✅ GATE worker is ready on http://localhost:8787"
+          echo "GATE_API_KEY=test-gate-api-key-12345" > .dev.vars
+          npx wrangler dev --port 8787 > /tmp/wrangler.log 2>&1 &
+          WORKER_PID=$!
+          trap "kill $WORKER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8787/health > /dev/null; then
+              npm run test:integration
               exit 0
             fi
             sleep 1
           done
-          echo "❌ Timed out waiting for worker"
+          cat /tmp/wrangler.log
           exit 1
-
-      - name: Run integration tests
-        run: npm run test
-        env:
-          GATE_API_KEY: "Bearer test-gate-api-key-12345"
-
-      - name: Test summary
-        if: always()
-        run: |
-          echo "📊 CI pipeline completed"

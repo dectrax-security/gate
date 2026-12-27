@@ -3,16 +3,29 @@ main = "src/index.ts"
 compatibility_date = "2026-01-01"
 
 routes = [
-  { pattern = "gate.denti.systems", custom_domain = true },
   { pattern = "gate.dectrax.com", custom_domain = true }
 ]
+
+# Optional: refresh opt-in threat intelligence feeds every 5 minutes
+# [triggers]
+# crons = ["*/5 * * * *"]
+
+# Optional: bind KV for hot-reloaded gate_config, hashed API keys (key_sha256:<hex>),
+# and persisted threat intel snapshots across edge isolates.
+# [[kv_namespaces]]
+# binding = "GATE_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+[env.production.vars]
+# Configure secrets with wrangler secret put (never commit plaintext secrets):
+# wrangler secret put GATE_API_KEY
+# Optional opt-in integrations:
+# wrangler secret put DENTIGRID_FEED_TOKEN
+# wrangler secret put TELEMETRY_SIGNING_SECRET
+# wrangler secret put TELEMETRY_WEBHOOK_URL
 
 [env.development]
 route = "http://localhost:*/*"
 
-# Environment variables
-[env.production.vars]
-# GATE_API_KEY should be set via wrangler secret put GATE_API_KEY "Bearer your-secret-key"
-
 [env.development.vars]
-# For development testing
+# Use .dev.vars for local secrets (GATE_API_KEY=your-local-dev-key)
