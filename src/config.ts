@@ -17,6 +17,22 @@ export function isValidGateConfig(raw: unknown): raw is GateConfig {
     return false;
   }
   if (!isPlainObject(raw.commands)) return false;
+  for (const cmd of Object.values(raw.commands)) {
+    if (!isPlainObject(cmd) || !isPlainObject(cmd.parameters)) return false;
+  }
+  if (raw.routes !== undefined) {
+    if (!Array.isArray(raw.routes)) return false;
+    for (const rule of raw.routes) {
+      if (
+        !isPlainObject(rule) ||
+        typeof rule.path_prefix !== "string" ||
+        !rule.path_prefix.startsWith("/") ||
+        typeof rule.upstream !== "string"
+      ) {
+        return false;
+      }
+    }
+  }
   return true;
 }
 

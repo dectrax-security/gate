@@ -15,7 +15,7 @@ import {
   resetIntelCache,
   syncDentiGridIntelligence,
 } from "./intel/dentigrid";
-import { buildCorsHeaders, forwardToUpstream, matchRouteRule } from "./proxy/upstream";
+import { buildCorsHeaders, forwardToUpstream, matchRouteRule, resolveRouteTarget } from "./proxy/upstream";
 import { handleHealth, handleStatus } from "./routes/health";
 import { sha256Hex, timingSafeEqual, verifyAuthorization } from "./security/auth";
 import { checkRateLimit, getClientIp, resetRateLimitBuckets } from "./security/rateLimit";
@@ -54,7 +54,11 @@ function jsonResponse(
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", ...corsHeaders },
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      ...corsHeaders,
+    },
   });
 }
 
@@ -118,6 +122,18 @@ export default {
       const ind = intelDecision.indicator;
       const confidenceVal = ind?.confidence ?? 0.95;
       const confidencePct = `${Math.round(confidenceVal <= 1 ? confidenceVal * 100 : confidenceVal)}%`;
+      await dispatchSecurityTelemetry(
+        config,
+        {
+          request_id: requestId,
+          alert_type: "intel_block",
+          mode: config.security_mode,
+          error: ind?.reason || intelDecision.reason,
+          ip: clientIp,
+        },
+        env,
+        ctx
+      );
       return jsonResponse(
         {
           error: "Forbidden",
@@ -193,6 +209,28 @@ export default {
     if (config.routes && config.routes.length > 0) {
       const rule = matchRouteRule(url.pathname, request.method, config.routes);
       if (rule) {
+        if (url.search) {
+          const queryThreat = detectThreatPatterns(url.search);
+          if (queryThreat.detected) {
+            await dispatchSecurityTelemetry(
+              config,
+              {
+                request_id: requestId,
+                alert_type: "threat_detected",
+                mode: config.security_mode,
+                pattern: queryThreat.pattern,
+                ip: clientIp,
+              },
+              env,
+              ctx
+            );
+            return jsonResponse(
+              { error: "Forbidden", message: "Request contains potentially malicious content" },
+              403,
+              corsHeaders
+            );
+          }
+        }
         let forwardBody: string | undefined;
         if (request.method !== "GET" && request.method !== "HEAD") {
           const bodyRes = await readBodyWithLimit(request, maxBytes);
@@ -225,10 +263,14 @@ export default {
           }
           forwardBody = bodyRes.text;
         }
-        const remainder = rule.strip_prefix
-          ? url.pathname.slice(rule.path_prefix.length) || "/"
-          : url.pathname;
-        const target = new URL(`${remainder}${url.search}`, rule.upstream).toString();
+        const target = resolveRouteTarget(url.pathname, url.search, rule);
+        if (!target) {
+          return jsonResponse(
+            { error: "Forbidden", message: "Invalid route path for upstream origin" },
+            403,
+            corsHeaders
+          );
+        }
         return forwardToUpstream({
           targetUrl: target,
           method: request.method,
@@ -358,6 +400,7 @@ export {
   resetConfigCache,
   resetIntelCache,
   resetRateLimitBuckets,
+  resolveRouteTarget,
   sha256Hex,
   syncDentiGridIntelligence,
   timingSafeEqual,

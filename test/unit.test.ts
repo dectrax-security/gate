@@ -6,6 +6,7 @@ import gateWorker, {
   isPrivateOrReservedIP,
   resetConfigCache,
   resetRateLimitBuckets,
+  resolveRouteTarget,
   sha256Hex,
   timingSafeEqual,
   validateAgainstSchema,
@@ -64,7 +65,26 @@ async function run() {
     },
   });
   assert.strictEqual(kvAuth.valid, true, "SHA-256 hashed KV token must validate");
-  console.log("PASS 1: Fail-closed auth, constant-time compare, and hashed KV lookup");
+
+  const revokedHash = await sha256Hex("kv-revoked");
+  const kvRevoked = await verifyAuthorization("Bearer kv-revoked", {
+    GATE_KV: {
+      get: async (k) => (k === `key_sha256:${revokedHash}` ? '{"active":false}' : null),
+      put: async () => {},
+    },
+  });
+  assert.strictEqual(kvRevoked.valid, false, "Revoked KV token must be rejected");
+
+  const expiredHash = await sha256Hex("kv-expired");
+  const kvExpired = await verifyAuthorization("Bearer kv-expired", {
+    GATE_KV: {
+      get: async (k) =>
+        k === `key_sha256:${expiredHash}` ? '{"active":true,"expires_at":"2025-01-01T00:00:00Z"}' : null,
+      put: async () => {},
+    },
+  });
+  assert.strictEqual(kvExpired.valid, false, "Expired KV token must be rejected");
+  console.log("PASS 1: Fail-closed auth, constant-time compare, hashed/revoked/expired KV lookup");
 
   // 2. Threat detection (attacks caught, benign semicolons NOT falsely blocked)
   assert.strictEqual(detectThreatPatterns("DROP TABLE users").detected, true);
@@ -92,7 +112,18 @@ async function run() {
   assert.strictEqual(isPrivateOrReservedIP("0x7f000001"), true);
   assert.strictEqual(isPrivateOrReservedIP("0177.0.0.1"), true);
   assert.strictEqual(isPrivateOrReservedIP("127.0.0.1.nip.io"), true);
+  assert.strictEqual(isPrivateOrReservedIP("64:ff9b::127.0.0.1"), true, "NAT64 prefix must be blocked");
+  assert.strictEqual(isPrivateOrReservedIP("64:ff9b::169.254.169.254"), true, "NAT64 metadata must be blocked");
   assert.strictEqual(isPrivateOrReservedIP("api.stripe.com"), false);
+  assert.strictEqual(
+    resolveRouteTarget("/v1//evil.com/steal", "", { path_prefix: "/v1", upstream: "https://api.example.com", strip_prefix: true }),
+    null,
+    "Protocol-relative route confusion must be blocked"
+  );
+  assert.strictEqual(
+    resolveRouteTarget("/v1/users", "?active=1", { path_prefix: "/v1", upstream: "https://api.example.com", strip_prefix: true }),
+    "https://api.example.com/users?active=1"
+  );
 
   assert.strictEqual(validateOutboundUrl("file:///etc/passwd").valid, false);
   assert.strictEqual(validateOutboundUrl("http://api.example.com/v1").valid, false, "HTTP blocked by default");

@@ -79,7 +79,16 @@ export function parseAndCheckIPv6(rawHost: string): boolean | null {
   if (host.startsWith("[") && host.endsWith("]")) {
     host = host.slice(1, -1);
   }
+  const zoneIdx = host.indexOf("%");
+  if (zoneIdx !== -1) {
+    host = host.slice(0, zoneIdx);
+  }
   if (!host.includes(":")) return null;
+
+  // NAT64 well-known prefix (64:ff9b::/96) and local-use (64:ff9b:1::/48)
+  if (/^0*64:0*ff9b:(?:0*1:)?/i.test(host)) {
+    return true;
+  }
 
   // IPv6-mapped / compatible IPv4 (::ffff:127.0.0.1 or ::ffff:7f00:0001)
   const mappedMatch = host.match(/^(?:::ffff:(?:0{1,4}:)?|0*:0*:0*:0*:0*:(?:ffff|0*):)(.+)$/i);

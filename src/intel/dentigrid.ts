@@ -11,7 +11,10 @@ import { logStructuredEvent } from "../types";
 const MAX_INDICATORS = 10_000;
 const INTEL_TIMEOUT_MS = 3_000;
 const KV_SNAPSHOT_KEY = "intel_snapshot";
+const KV_REFRESH_INTERVAL_MS = 60_000;
 const DEFAULT_TTL_MS = 7 * 86_400_000;
+
+let lastKvCheckAt = 0;
 
 export const localIntelCache: LocalIntelCache = {
   last_updated: null,
@@ -24,6 +27,7 @@ export function resetIntelCache(): void {
   localIntelCache.last_sync_status = "NOT_SYNCED";
   localIntelCache.last_error = undefined;
   localIntelCache.indicators.clear();
+  lastKvCheckAt = 0;
 }
 
 function ipv4ToUint32(octets: [number, number, number, number]): number {
@@ -161,7 +165,12 @@ function parseJsonFeed(data: unknown, now: number): Map<string, DentiGridIndicat
 }
 
 export async function hydrateIntelFromKv(env?: Env): Promise<void> {
-  if (!env?.GATE_KV || localIntelCache.indicators.size > 0) return;
+  if (!env?.GATE_KV) return;
+  const now = Date.now();
+  if (localIntelCache.indicators.size > 0 && now - lastKvCheckAt < KV_REFRESH_INTERVAL_MS) {
+    return;
+  }
+  lastKvCheckAt = now;
   try {
     const snapshot = await env.GATE_KV.get(KV_SNAPSHOT_KEY);
     if (!snapshot) return;
@@ -170,6 +179,14 @@ export async function hydrateIntelFromKv(env?: Env): Promise<void> {
       indicators?: DentiGridIndicator[];
     };
     if (!Array.isArray(parsed.indicators)) return;
+    // Skip rebuilding map if warm isolate already has the same snapshot version
+    if (
+      localIntelCache.indicators.size > 0 &&
+      parsed.updated_at &&
+      parsed.updated_at === localIntelCache.last_updated
+    ) {
+      return;
+    }
     const next = new Map<string, DentiGridIndicator>();
     for (const ind of parsed.indicators) {
       if (ind && typeof ind.indicator === "string" && isValidIndicatorValue(ind.indicator)) {

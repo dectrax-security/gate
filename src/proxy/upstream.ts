@@ -28,14 +28,55 @@ export function buildCorsHeaders(
     allowOrigin = origin;
   }
 
+  const isWildcard = configured.includes("*");
   return {
     ...(allowOrigin ? { "Access-Control-Allow-Origin": allowOrigin } : {}),
+    ...(!isWildcard && configured.length > 0 ? { Vary: "Origin" } : {}),
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     "X-Request-ID": requestId,
     "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
   };
+}
+
+/**
+ * Safely join a matched route path + query string onto its configured upstream origin.
+ * Rejects protocol-relative paths (`//evil.com`) and origin-changing traversals.
+ */
+export function resolveRouteTarget(
+  pathname: string,
+  search: string,
+  rule: RouteRule
+): string | null {
+  let base: URL;
+  try {
+    base = new URL(rule.upstream);
+  } catch {
+    return null;
+  }
+
+  let remainder = rule.strip_prefix ? pathname.slice(rule.path_prefix.length) : pathname;
+  // Block protocol-relative //host confusion
+  if (remainder.startsWith("//")) return null;
+  if (!remainder.startsWith("/")) {
+    remainder = `/${remainder}`;
+  }
+  if (remainder.startsWith("//")) return null;
+
+  let resolved: URL;
+  try {
+    resolved = new URL(`${remainder}${search}`, base);
+  } catch {
+    return null;
+  }
+
+  if (resolved.origin !== base.origin) {
+    return null;
+  }
+
+  return resolved.toString();
 }
 
 export function matchRouteRule(pathname: string, method: string, routes: RouteRule[]): RouteRule | null {
@@ -128,17 +169,31 @@ export async function forwardToUpstream(opts: ForwardOptions): Promise<Response>
           );
         }
         currentUrl = new URL(location, check.url).toString();
-        if (upstreamRes.status === 303) {
+        if (upstreamRes.status === 303 || ((upstreamRes.status === 301 || upstreamRes.status === 302) && currentMethod === "POST")) {
           currentMethod = "GET";
           currentBody = undefined;
         }
         continue;
       }
 
-      const responseBody = await upstreamRes.text();
       const upstreamContentType = upstreamRes.headers.get("Content-Type") || "application/octet-stream";
+      const nullBodyStatus =
+        upstreamRes.status === 204 ||
+        upstreamRes.status === 205 ||
+        upstreamRes.status === 304 ||
+        currentMethod === "HEAD";
 
-      return new Response(responseBody, {
+      if (nullBodyStatus) {
+        return new Response(null, {
+          status: upstreamRes.status,
+          headers: {
+            "Content-Type": upstreamContentType,
+            ...opts.corsHeaders,
+          },
+        });
+      }
+
+      return new Response(upstreamRes.body, {
         status: upstreamRes.status,
         headers: {
           "Content-Type": upstreamContentType,

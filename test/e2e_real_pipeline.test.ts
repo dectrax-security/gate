@@ -115,6 +115,9 @@ async function runE2E() {
       if (urlStr === "https://api.example.com/html") {
         return new Response("<h1>hello</h1>", { status: 200, headers: { "Content-Type": "text/html" } });
       }
+      if (urlStr === "https://api.example.com/empty") {
+        return new Response(null, { status: 204 });
+      }
       return originalFetch(input, init);
     };
 
@@ -219,12 +222,78 @@ async function runE2E() {
     );
     assert.strictEqual(blockedRes.status, 403);
     console.log("PASS 5: DentiGrid sync -> edge block enforced end-to-end");
+
+    // 6. Upstream 204 No Content handled without TypeError
+    const emptyRes = await gateWorker.fetch(
+      new Request("https://gate.dectrax.com/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer e2e-key",
+          "CF-Connecting-IP": "198.51.100.42",
+        },
+        body: JSON.stringify({
+          target_url: "https://api.example.com/empty",
+          command: "get_record",
+          params: { record_id: "rec_204" },
+        }),
+      }),
+      env,
+      ctx
+    );
+    assert.strictEqual(emptyRes.status, 204);
+    console.log("PASS 6: Upstream 204 No Content handled cleanly");
+
+    // 7. REST route query-string SQLi blocked + chunked stream body cap enforced
+    kvStore.set(
+      "gate_config",
+      JSON.stringify({
+        ...decoyConfig,
+        max_body_bytes: 64,
+        routes: [{ path_prefix: "/v1/", upstream: "https://api.example.com", methods: ["GET", "POST"], strip_prefix: false }],
+      })
+    );
+    resetConfigCache();
+    const qsAttack = await gateWorker.fetch(
+      new Request("https://gate.dectrax.com/v1/items?q=DROP%20TABLE%20users", {
+        method: "GET",
+        headers: { Authorization: "Bearer e2e-key", "CF-Connecting-IP": "198.51.100.42" },
+      }),
+      env,
+      ctx
+    );
+    assert.strictEqual(qsAttack.status, 403);
+
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"a":"'));
+        controller.enqueue(new TextEncoder().encode("x".repeat(128)));
+        controller.enqueue(new TextEncoder().encode('"}'));
+        controller.close();
+      },
+    });
+    const chunkedRes = await gateWorker.fetch(
+      new Request("https://gate.dectrax.com/v1/items", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer e2e-key",
+          "CF-Connecting-IP": "198.51.100.42",
+        },
+        body: stream,
+        duplex: "half",
+      } as RequestInit),
+      env,
+      ctx
+    );
+    assert.strictEqual(chunkedRes.status, 413);
+    console.log("PASS 7: REST query-string SQLi blocked & chunked stream capped (413)");
   } finally {
     globalThis.fetch = originalFetch;
     resetConfigCache();
   }
 
-  console.log("\nALL GATE v2.0.0 E2E PIPELINE TESTS PASSED (5/5).");
+  console.log("\nALL GATE v2.0.0 E2E PIPELINE TESTS PASSED (7/7).");
 }
 
 runE2E().catch((err) => {

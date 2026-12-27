@@ -79,6 +79,25 @@ export async function verifyAuthorization(
       const hash = await sha256Hex(providedKey);
       const record = await env.GATE_KV.get(`key_sha256:${hash}`);
       if (record) {
+        const trimmed = record.trim();
+        if (trimmed.startsWith("{")) {
+          try {
+            const meta = JSON.parse(trimmed) as { active?: boolean; expires_at?: string };
+            if (meta.active === false) {
+              return { valid: false, status: 401, error: "API key has been revoked" };
+            }
+            if (meta.expires_at) {
+              const expMs = Date.parse(meta.expires_at);
+              if (!Number.isNaN(expMs) && Date.now() > expMs) {
+                return { valid: false, status: 401, error: "API key has expired" };
+              }
+            }
+          } catch {
+            return { valid: false, status: 401, error: "Unauthorized" };
+          }
+        } else if (trimmed.toLowerCase() === "revoked" || trimmed === "0") {
+          return { valid: false, status: 401, error: "API key has been revoked" };
+        }
         return { valid: true };
       }
     } catch (err) {

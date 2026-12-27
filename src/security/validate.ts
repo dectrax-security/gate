@@ -17,7 +17,7 @@ export const THREAT_PATTERNS: RegExp[] = [
   // OS Command Injection (contextual — won't trip on normal prose semicolons)
   /\$\([^)]{1,120}\)/g,
   /`[^`]{1,120}`/g,
-  /(?:;|&&|\|\|)\s*(?:cat|ls|id|whoami|uname|curl|wget|nc|bash|sh|python|perl|rm|chmod|DROP|TRUNCATE)\b/gi,
+  /(?:;|&&|\|\|)\s*(?:cat|ls|id|whoami|uname|curl|wget|nc|bash|sh|python|perl|rm|chmod|env|awk|sed|base64|eval|powershell|cmd\.exe|DROP|TRUNCATE)\b/gi,
   // Path Traversal
   /\.\.[/\\]\.\.[/\\]/g,
   // Prompt Injection (AI / MCP guardrails)
@@ -203,6 +203,37 @@ export async function readBodyWithLimit(
     if (Number.isFinite(parsedLen) && parsedLen > maxBytes) {
       return { ok: false, status: 413, error: `Request body exceeds ${maxBytes} bytes limit` };
     }
+  }
+
+  // Stream chunk-by-chunk so chunked Transfer-Encoding cannot bypass maxBytes
+  if (request.body && typeof request.body.getReader === "function") {
+    const reader = request.body.getReader();
+    const decoder = new TextDecoder();
+    let totalBytes = 0;
+    const parts: string[] = [];
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return { ok: false, status: 413, error: `Request body exceeds ${maxBytes} bytes limit` };
+        }
+        parts.push(decoder.decode(value, { stream: true }));
+      }
+      parts.push(decoder.decode());
+    } finally {
+      reader.releaseLock();
+    }
+
+    const text = parts.join("");
+    if (!text) {
+      return { ok: false, status: 400, error: "Request body cannot be empty" };
+    }
+    return { ok: true, text };
   }
 
   const text = await request.text();
