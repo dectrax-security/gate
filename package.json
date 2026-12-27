@@ -32,7 +32,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/DentiSystems-HQ/gate.git"
+    "url": "https://github.com/dectrax-security/gate.git"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20240620.0",

@@ -6,7 +6,7 @@
 
 **Lightweight, zero-dependency Cloudflare Worker gateway by DECTRAX. MIT licensed, standalone, and opt-in telemetry.**
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/DentiSystems-HQ/gate)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dectrax-security/gate)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-black)](https://www.typescriptlang.org/)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-black)](https://workers.cloudflare.com/)
@@ -50,7 +50,7 @@ src/
 ## Quickstart
 
 ```bash
-git clone https://github.com/DentiSystems-HQ/gate.git
+git clone https://github.com/dectrax-security/gate.git
 cd gate
 npm install
 cp .env.example .dev.vars
